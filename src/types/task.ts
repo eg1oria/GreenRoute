@@ -51,3 +51,9 @@ export type EventForm = {
   participants: number;
   description: string;
 };
+
+/** Не Event: так называется глобальный тип событий браузера */
+export type PlannedEvent = EventForm & {
+  id: string;
+  createdAt: string;
+};

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { deviceLanguage, isLanguage, type Language } from '@/i18n/languages';
 
@@ -60,15 +60,21 @@ const SettingsContext = createContext<Settings | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ ...DEFAULT_SETTINGS, hydrated: false });
 
+  // Прочитать хранилище не удалось — сохранённое не трогаем, иначе его затрут значения по умолчанию
+  const readable = useRef(false);
+
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => setState({ ...parse(raw), hydrated: true }))
+      .then((raw) => {
+        readable.current = true;
+        setState({ ...parse(raw), hydrated: true });
+      })
       .catch(() => setState({ ...DEFAULT_SETTINGS, hydrated: true }));
   }, []);
 
   const { hydrated, themeMode, fontScale, language } = state;
   useEffect(() => {
-    if (hydrated) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ themeMode, fontScale, language })).catch(() => {});
+    if (hydrated && readable.current) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ themeMode, fontScale, language })).catch(() => {});
   }, [hydrated, themeMode, fontScale, language]);
 
   const actions = useMemo(

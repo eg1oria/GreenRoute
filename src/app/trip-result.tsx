@@ -21,12 +21,17 @@ export default function TripResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trips, goals, memberships } = useAppStore();
 
+  const close = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
   const trip = trips.find((item) => item.id === id);
   if (!trip) {
     return (
       <View style={[styles.missing, { backgroundColor: t.background }]}>
         <Text style={{ color: t.textSecondary }}>{s.trip.notFound}</Text>
-        <Button title={s.common.close} variant="outline" onPress={() => router.back()} />
+        <Button title={s.common.close} variant="outline" onPress={close} />
       </View>
     );
   }
@@ -51,7 +56,7 @@ export default function TripResultScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}>
         <View style={styles.hero}>
           <View style={[styles.heroIcon, { backgroundColor: eco ? t.achievement : t.border }]}>
-            <Ionicons name={eco ? 'leaf' : 'car'} size={36} color={t.onAchievement} />
+            <Ionicons name={eco ? 'leaf' : 'car'} size={36} color={eco ? t.onAchievement : t.text} />
           </View>
           <Text style={[styles.heroLabel, { color: t.textSecondary }]}>
             {eco ? s.trip.saved : s.trip.footprint}
@@ -70,12 +75,12 @@ export default function TripResultScreen() {
             <Card style={styles.equivalents}>
               {treeDays >= 1 && (
                 <View style={styles.equivalent}>
-                  <Ionicons name="leaf-outline" size={22} color={t.primary} />
+                  <Ionicons name="leaf-outline" size={22} color={t.link} />
                   <Text style={[styles.equivalentText, { color: t.text }]}>{s.trip.tree(treeDays)}</Text>
                 </View>
               )}
               <View style={styles.equivalent}>
-                <Ionicons name="phone-portrait-outline" size={22} color={t.primary} />
+                <Ionicons name="phone-portrait-outline" size={22} color={t.link} />
                 <Text style={[styles.equivalentText, { color: t.text }]}>{s.trip.phone(phoneCharges)}</Text>
               </View>
               <Text style={[styles.footnote, { color: t.textSecondary }]}>{s.trip.comparisonNote}</Text>
@@ -121,7 +126,7 @@ export default function TripResultScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 10, borderTopColor: t.border }]}>
-        <Button title={s.common.done} onPress={() => router.back()} />
+        <Button title={s.common.done} onPress={close} />
       </View>
     </View>
   );

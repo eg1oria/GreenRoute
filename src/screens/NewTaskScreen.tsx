@@ -19,7 +19,7 @@ import { Text } from '@/components/Text';
 import { Button, Card, SegmentedControl } from '@/components/ui';
 import { useStrings } from '@/i18n';
 import { remindersSupported, requestReminderPermission, scheduleTaskReminder } from '@/lib/reminders';
-import { checkFutureDate } from '@/lib/validation';
+import { checkFutureDate, exampleDate } from '@/lib/validation';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/theme/useTheme';
 import type { Category, Effort, Priority, TaskErrors, TaskForm } from '@/types/task';
@@ -182,7 +182,7 @@ export default function NewTaskScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       keyboardVerticalOffset={headerHeight}>
       <ScrollView
         ref={scrollRef}
@@ -191,7 +191,7 @@ export default function NewTaskScreen() {
         keyboardShouldPersistTaps="handled">
         {added && (
           <View style={[styles.banner, { backgroundColor: t.accentSoft }]}>
-            <Ionicons name="checkmark-circle" size={20} color={t.primary} />
+            <Ionicons name="checkmark-circle" size={20} color={t.link} />
             <Text style={[styles.bannerText, { color: t.text }]}>{added}</Text>
           </View>
         )}
@@ -221,7 +221,7 @@ export default function NewTaskScreen() {
             invalid={!!errors.deadline}
             value={deadline}
             onChangeText={edit('deadline', setDeadline)}
-            placeholder="2026-11-05"
+            placeholder={exampleDate()}
             keyboardType="numbers-and-punctuation"
             maxLength={10}
           />

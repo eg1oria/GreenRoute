@@ -1,19 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoalCard } from '@/components/GoalCard';
 import { ModeIcon } from '@/components/ModeIcon';
 import { Text } from '@/components/Text';
-import { Card, ScreenTitle, SectionTitle } from '@/components/ui';
+import { Button, Card, ScreenTitle, SectionTitle } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 import { useStrings } from '@/i18n';
 import { equivalents } from '@/lib/carbon';
+import { confirmDestructive } from '@/lib/dialog';
 import { formatMetric, METRIC_KINDS, startOfWeek, sumMetric } from '@/lib/metrics';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/theme/useTheme';
 
-const HISTORY_LIMIT = 20;
+/** Сколько поездок показывает история сразу и сколько добавляет «Показать ещё» */
+const HISTORY_PAGE = 20;
 
 export default function GoalsScreen() {
   const t = useTheme();
@@ -21,10 +25,22 @@ export default function GoalsScreen() {
   const s = useStrings();
   const { trips, goals, tasks, addGoal, removeGoal, adjustGoal, removeTrip } = useAppStore();
 
-  const weekStart = startOfWeek().getTime();
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE);
+  const now = useNow();
+  const weekStart = startOfWeek(now).getTime();
   const totalSavedG = sumMetric(trips, 'co2') * 1000;
   const { treeDays } = equivalents(totalSavedG);
   const missingKinds = METRIC_KINDS.filter((kind) => !goals.some((goal) => goal.kind === kind));
+
+  // Удалённую поездку не вернуть, а крестик легко задеть при прокрутке
+  const confirmRemoveTrip = (id: string) =>
+    confirmDestructive({
+      title: s.goals.deleteTripTitle,
+      message: s.goals.deleteTripMessage,
+      cancelText: s.common.cancel,
+      confirmText: s.common.delete,
+      onConfirm: () => removeTrip(id),
+    });
 
   const stat = (value: string, label: string) => (
     <View style={styles.stat}>
@@ -61,7 +77,7 @@ export default function GoalsScreen() {
           {({ pressed }) => (
             <Card style={[styles.tasksLink, pressed && styles.pressed]}>
               <View style={[styles.tasksIcon, { backgroundColor: t.accentSoft }]}>
-                <Ionicons name="school-outline" size={20} color={t.primary} />
+                <Ionicons name="school-outline" size={20} color={t.link} />
               </View>
               <View style={styles.tasksMain}>
                 <Text style={[styles.tasksTitle, { color: t.text }]}>{s.tasks.title}</Text>
@@ -107,7 +123,7 @@ export default function GoalsScreen() {
           accessibilityRole="button"
           onPress={() => addGoal(kind)}
           style={[styles.addGoal, { borderColor: t.border }]}>
-          <Ionicons name="add-circle-outline" size={20} color={t.primary} />
+          <Ionicons name="add-circle-outline" size={20} color={t.link} />
           <Text style={[styles.addGoalText, { color: t.text }]}>{s.goals.addGoal(s.metric[kind])}</Text>
         </Pressable>
       ))}
@@ -119,7 +135,7 @@ export default function GoalsScreen() {
         </Text>
       ) : (
         <Card style={styles.history}>
-          {trips.slice(0, HISTORY_LIMIT).map((trip, i) => (
+          {trips.slice(0, historyLimit).map((trip, i) => (
             <View key={trip.id} style={[styles.trip, i > 0 && { borderTopColor: t.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
               <View style={[styles.tripIcon, { backgroundColor: t.mode[trip.mode] }]}>
                 <ModeIcon mode={trip.mode} size={18} color="#FFFFFF" />
@@ -138,13 +154,21 @@ export default function GoalsScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={s.goals.deleteTrip}
-                onPress={() => removeTrip(trip.id)}
+                onPress={() => confirmRemoveTrip(trip.id)}
                 hitSlop={10}>
                 <Ionicons name="close" size={18} color={t.textSecondary} />
               </Pressable>
             </View>
           ))}
         </Card>
+      )}
+      {trips.length > historyLimit && (
+        <Button
+          title={s.goals.showMore(trips.length - historyLimit)}
+          icon="chevron-down"
+          variant="outline"
+          onPress={() => setHistoryLimit((limit) => limit + HISTORY_PAGE)}
+        />
       )}
     </ScrollView>
   );
@@ -156,7 +180,7 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: 14 },
   summaryValue: { fontSize: 40, fontWeight: '800', letterSpacing: -1 },
   summaryHint: { fontSize: 14, lineHeight: 19 },
-  stats: { flexDirection: 'row', marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   stat: { flex: 1, gap: 2 },
   statValue: { fontSize: 18, fontWeight: '700' },
   statLabel: { fontSize: 12 },

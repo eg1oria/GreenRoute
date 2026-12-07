@@ -178,7 +178,7 @@ export function ProfilePhoto() {
             accessibilityRole="image"
             accessibilityLabel={s.profile.noPhoto}
             style={[styles.avatar, styles.placeholder, { backgroundColor: t.accentSoft }]}>
-            <Ionicons name="person" size={72} color={t.primary} />
+            <Ionicons name="person" size={72} color={t.link} />
             <Text style={[styles.placeholderText, { color: t.textSecondary }]}>{s.profile.noPhoto}</Text>
           </View>
         )}

@@ -34,6 +34,8 @@ export const lightTheme = {
   onAccent: '#1F2A26',
   accentSoft: '#E6F5EE',
   achievementSoft: '#FDF6E2',
+  /** зелёный для текста и иконок на фоне, карточке и accentSoft */
+  link: '#2E7D5B',
   text: '#1F2A26',
   textSecondary: '#6B7A73',
   border: '#E3EAE6',
@@ -54,6 +56,8 @@ export const darkTheme: Theme = {
   onAccent: '#0F1A16',
   accentSoft: '#1D3A31',
   achievementSoft: '#3A3421',
+  // primary на тёмном фоне читается плохо
+  link: '#5ED1A0',
   text: '#E8F1EC',
   textSecondary: '#9DB0A7',
   border: '#27373D',

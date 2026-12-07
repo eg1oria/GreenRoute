@@ -5,8 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
 import { Button, Card, ProgressBar, SectionTitle } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 import { useStrings } from '@/i18n';
 import { daysLeft, leaderboard, myContribution } from '@/lib/challenges';
+import { confirmDestructive } from '@/lib/dialog';
 import { formatMetric } from '@/lib/metrics';
 import { useAppStore } from '@/store/AppStore';
 import { CHALLENGES } from '@/store/seed';
@@ -20,6 +22,7 @@ export default function ChallengeScreen() {
   const s = useStrings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trips, memberships, joinTeam, leaveChallenge } = useAppStore();
+  const now = useNow();
   const [picked, setPicked] = useState<string | null>(null);
 
   const challenge = CHALLENGES.find((item) => item.id === id);
@@ -32,9 +35,23 @@ export default function ChallengeScreen() {
   }
 
   const membership = memberships[challenge.id];
-  const rows = leaderboard(challenge, membership, trips);
+  const rows = leaderboard(challenge, membership, trips, now);
   const maxScore = Math.max(challenge.target, ...rows.map((row) => row.score));
-  const days = daysLeft(challenge);
+  const days = daysLeft(challenge, now);
+
+  // После выхода вклад обнуляется и повторное вступление его не вернёт
+  const confirmLeave = () =>
+    confirmDestructive({
+      title: s.challenge.leaveTitle,
+      message: s.challenge.leaveMessage,
+      cancelText: s.common.cancel,
+      confirmText: s.challenge.leaveConfirm,
+      onConfirm: () => {
+        // Прежняя отметка не должна остаться выбранной, когда снова появится выбор команды
+        setPicked(null);
+        leaveChallenge(challenge.id);
+      },
+    });
 
   return (
     <View style={[styles.screen, { backgroundColor: t.background }]}>
@@ -54,7 +71,7 @@ export default function ChallengeScreen() {
           {membership && (
             <View style={styles.fact}>
               <Text style={[styles.factValue, { color: t.text }]}>
-                {formatMetric(s, challenge.metric, myContribution(challenge, membership, trips))}
+                {formatMetric(s, challenge.metric, myContribution(challenge, membership, trips, now))}
               </Text>
               <Text style={[styles.factLabel, { color: t.textSecondary }]}>{s.challenge.yourShare}</Text>
             </View>
@@ -97,7 +114,7 @@ export default function ChallengeScreen() {
         })}
 
         {membership && (
-          <Pressable accessibilityRole="button" onPress={() => leaveChallenge(challenge.id)} style={styles.leave}>
+          <Pressable accessibilityRole="button" onPress={confirmLeave} style={styles.leave}>
             <Text style={[styles.leaveText, { color: t.level.high }]}>{s.challenge.leave}</Text>
           </Pressable>
         )}

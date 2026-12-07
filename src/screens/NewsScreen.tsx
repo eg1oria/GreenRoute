@@ -123,7 +123,7 @@ export default function NewsScreen() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: t.background }]}>
-        <ActivityIndicator size="large" color={t.primary} />
+        <ActivityIndicator size="large" color={t.link} />
       </View>
     );
   }
@@ -146,7 +146,7 @@ export default function NewsScreen() {
       renderItem={({ item }) => (
         <AnnouncementCard
           item={item}
-          onPress={() => router.push({ pathname: '/news/[id]', params: { id: String(item.id) } })}
+          onPress={() => router.navigate({ pathname: '/news/[id]', params: { id: String(item.id) } })}
           onSave={() => {
             void saveOffline(item.id);
           }}

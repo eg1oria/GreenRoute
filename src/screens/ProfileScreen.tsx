@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthForm } from '@/components/AuthForm';
@@ -23,7 +23,7 @@ export default function ProfileScreen() {
   const { status, user } = useAuth();
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.flex} behavior="padding">
       <ScrollView
         style={{ backgroundColor: t.background }}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
             {({ pressed }) => (
               <Card style={[styles.link, pressed && styles.pressed]}>
                 <View style={[styles.linkIcon, { backgroundColor: t.accentSoft }]}>
-                  <Ionicons name="star" size={20} color={t.primary} />
+                  <Ionicons name="star" size={20} color={t.link} />
                 </View>
                 <View style={styles.linkMain}>
                   <Text style={[styles.linkTitle, { color: t.text }]}>{s.favorites.title}</Text>
@@ -50,7 +50,7 @@ export default function ProfileScreen() {
 
         {status === 'loading' && (
           <View style={styles.loading}>
-            <ActivityIndicator color={t.primary} />
+            <ActivityIndicator color={t.link} />
             <Text style={[styles.note, { color: t.textSecondary }]}>{s.auth.loading}</Text>
           </View>
         )}

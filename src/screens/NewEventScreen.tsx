@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FormField, FormInput } from '@/components/FormField';
 import { Text } from '@/components/Text';
 import { Button } from '@/components/ui';
 import { useStrings } from '@/i18n';
-import { checkFutureDate } from '@/lib/validation';
+import { checkFutureDate, exampleDate } from '@/lib/validation';
+import { useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/theme/useTheme';
 import type { EventErrors, EventForm } from '@/types/task';
 
@@ -26,6 +27,8 @@ export default function NewEventScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const scrollRef = useRef<ScrollViewInstance>(null);
+
+  const { addEvent } = useAppStore();
 
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
@@ -99,6 +102,7 @@ export default function NewEventScreen() {
       description: description.trim(),
     };
 
+    addEvent(event);
     setTitle('');
     setDate('');
     setPlace('');
@@ -115,7 +119,7 @@ export default function NewEventScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       keyboardVerticalOffset={headerHeight}>
       <ScrollView
         ref={scrollRef}
@@ -124,7 +128,7 @@ export default function NewEventScreen() {
         keyboardShouldPersistTaps="handled">
         {added && (
           <View style={[styles.banner, { backgroundColor: t.accentSoft }]}>
-            <Ionicons name="checkmark-circle" size={20} color={t.primary} />
+            <Ionicons name="checkmark-circle" size={20} color={t.link} />
             <Text style={[styles.bannerText, { color: t.text }]}>{added}</Text>
           </View>
         )}
@@ -144,7 +148,7 @@ export default function NewEventScreen() {
             invalid={!!errors.date}
             value={date}
             onChangeText={edit('date', setDate)}
-            placeholder="2026-11-05"
+            placeholder={exampleDate()}
             keyboardType="numbers-and-punctuation"
             maxLength={10}
           />

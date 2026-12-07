@@ -5,14 +5,16 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, SectionTitle } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 import { useStrings } from '@/i18n';
+import { confirmDestructive } from '@/lib/dialog';
 import type { IconName } from '@/lib/modes';
 import { cancelReminder } from '@/lib/reminders';
 import { checkFutureDate } from '@/lib/validation';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/theme/useTheme';
-import type { Task } from '@/types/task';
+import type { PlannedEvent, Task } from '@/types/task';
 
 // Срок хранится как ГГГГ-ММ-ДД, поэтому строки сравниваются в том же порядке, что и даты.
 // При одинаковом сроке выше задача с высоким приоритетом, затем — добавленная раньше.
@@ -24,19 +26,45 @@ function byDeadline(a: Task, b: Task): number {
   );
 }
 
+function byDate(a: PlannedEvent, b: PlannedEvent): number {
+  return a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
+}
+
 export default function TasksScreen() {
   const t = useTheme();
   const s = useStrings();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { tasks, removeTask } = useAppStore();
+  const { tasks, events, removeTask, removeEvent } = useAppStore();
 
+  const now = useNow();
   const sorted = useMemo(() => [...tasks].sort(byDeadline), [tasks]);
+  const sortedEvents = useMemo(() => [...events].sort(byDate), [events]);
 
   // Вместе с задачей отменяем её напоминание, иначе уведомление придёт об удалённой задаче
   function remove(task: Task) {
     if (task.reminderId) cancelReminder(task.reminderId).catch((error) => console.warn(error));
     removeTask(task.id);
+  }
+
+  function confirmRemove(task: Task) {
+    confirmDestructive({
+      title: s.tasks.removeTitle,
+      message: task.reminderId ? s.tasks.removeMessage : task.title,
+      cancelText: s.common.cancel,
+      confirmText: s.common.delete,
+      onConfirm: () => remove(task),
+    });
+  }
+
+  function confirmRemoveEvent(event: PlannedEvent) {
+    confirmDestructive({
+      title: s.tasks.removeEventTitle,
+      message: s.tasks.removeEventMessage,
+      cancelText: s.common.cancel,
+      confirmText: s.common.delete,
+      onConfirm: () => removeEvent(event.id),
+    });
   }
 
   const tag = (icon: IconName, label: string, color = t.textSecondary) => (
@@ -51,12 +79,12 @@ export default function TasksScreen() {
       style={{ backgroundColor: t.background }}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
       <View style={styles.actions}>
-        <Button title={s.tasks.newTask} icon="add" onPress={() => router.push('/new-task')} style={styles.flex} />
+        <Button title={s.tasks.newTask} icon="add" onPress={() => router.navigate('/new-task')} style={styles.flex} />
         <Button
           title={s.tasks.newEvent}
           icon="calendar-outline"
           variant="outline"
-          onPress={() => router.push('/new-event')}
+          onPress={() => router.navigate('/new-event')}
           style={styles.flex}
         />
       </View>
@@ -67,7 +95,7 @@ export default function TasksScreen() {
         <>
           <Text style={[styles.sorted, { color: t.textSecondary }]}>{s.tasks.sorted}</Text>
           {sorted.map((task) => {
-            const overdue = checkFutureDate(task.deadline) === 'past';
+            const overdue = checkFutureDate(task.deadline, now) === 'past';
             return (
               <Card key={task.id} style={styles.task}>
                 <View style={styles.header}>
@@ -84,7 +112,7 @@ export default function TasksScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={s.tasks.remove}
-                    onPress={() => remove(task)}
+                    onPress={() => confirmRemove(task)}
                     hitSlop={10}>
                     <Ionicons name="close" size={20} color={t.textSecondary} />
                   </Pressable>
@@ -108,6 +136,33 @@ export default function TasksScreen() {
           })}
         </>
       )}
+
+      {sortedEvents.length > 0 && <SectionTitle>{s.tasks.events}</SectionTitle>}
+      {sortedEvents.map((event) => {
+        const past = checkFutureDate(event.date, now) === 'past';
+        return (
+          <Card key={event.id} style={styles.task}>
+            <View style={styles.header}>
+              <Text style={[styles.title, styles.flex, { color: t.text }]}>{event.title}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={s.tasks.removeEvent}
+                onPress={() => confirmRemoveEvent(event)}
+                hitSlop={10}>
+                <Ionicons name="close" size={20} color={t.textSecondary} />
+              </Pressable>
+            </View>
+            <Text style={[styles.description, { color: t.text }]} numberOfLines={3}>
+              {event.description}
+            </Text>
+            <View style={styles.tags}>
+              {tag('calendar-outline', `${s.format.day(event.date)}${past ? ` · ${s.tasks.eventPast}` : ''}`)}
+              {tag('location-outline', event.place)}
+              {tag('people-outline', s.count.members(event.participants))}
+            </View>
+          </Card>
+        );
+      })}
     </ScrollView>
   );
 }
@@ -126,6 +181,6 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 12, fontWeight: '700' },
   description: { fontSize: 15, lineHeight: 21 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  tagText: { fontSize: 13 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  tagText: { flexShrink: 1, fontSize: 13 },
 });

@@ -1,20 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 
 import { METRIC_META } from '@/lib/metrics';
-import type { Goal, Membership, MetricKind, RouteOption, Trip } from '@/types';
-import type { Task, TaskForm } from '@/types/task';
+import type { MetricKind, RouteOption, Trip } from '@/types';
+import type { EventForm, PlannedEvent, Task, TaskForm } from '@/types/task';
 
+import { parseState, type PersistedState } from './persistence';
 import { DEFAULT_GOALS } from './seed';
 
 const STORAGE_KEY = 'greenroute/state/v1';
-
-type PersistedState = {
-  trips: Trip[];
-  goals: Goal[];
-  memberships: Record<string, Membership>;
-  tasks: Task[];
-};
 
 type State = PersistedState & { hydrated: boolean };
 
@@ -29,26 +23,13 @@ type Action =
   | { type: 'joinTeam'; challengeId: string; teamId: string }
   | { type: 'leaveChallenge'; challengeId: string }
   | { type: 'addTask'; task: Task }
-  | { type: 'removeTask'; id: string };
+  | { type: 'removeTask'; id: string }
+  | { type: 'addEvent'; event: PlannedEvent }
+  | { type: 'removeEvent'; id: string };
 
 const createId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-const initialState: State = { trips: [], goals: DEFAULT_GOALS, memberships: {}, tasks: [], hydrated: false };
-
-// В хранилище может лежать что угодно (старая версия, ручная правка) — поля неверного типа заменяем дефолтом
-function parse(raw: string | null): Partial<PersistedState> {
-  const saved: unknown = raw ? JSON.parse(raw) : null;
-  if (!saved || typeof saved !== 'object') return {};
-  const { trips, goals, memberships, tasks } = saved as Record<string, unknown>;
-  const state: Partial<PersistedState> = {};
-  if (Array.isArray(trips)) state.trips = trips;
-  if (Array.isArray(goals)) state.goals = goals;
-  if (Array.isArray(tasks)) state.tasks = tasks;
-  if (typeof memberships === 'object' && memberships !== null && !Array.isArray(memberships)) {
-    state.memberships = memberships as PersistedState['memberships'];
-  }
-  return state;
-}
+const initialState: State = { trips: [], goals: DEFAULT_GOALS, memberships: {}, tasks: [], events: [], hydrated: false };
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
@@ -93,6 +74,10 @@ function reducer(state: State, action: Action): State {
       return { ...state, tasks: [...state.tasks, action.task] };
     case 'removeTask':
       return { ...state, tasks: state.tasks.filter((task) => task.id !== action.id) };
+    case 'addEvent':
+      return { ...state, events: [...state.events, action.event] };
+    case 'removeEvent':
+      return { ...state, events: state.events.filter((event) => event.id !== action.id) };
   }
 }
 
@@ -107,6 +92,8 @@ type Store = State & {
   leaveChallenge: (challengeId: string) => void;
   addTask: (form: TaskForm, reminderId?: string) => Task;
   removeTask: (id: string) => void;
+  addEvent: (form: EventForm) => void;
+  removeEvent: (id: string) => void;
 };
 
 const AppStoreContext = createContext<Store | null>(null);
@@ -114,16 +101,22 @@ const AppStoreContext = createContext<Store | null>(null);
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
+  // Прочитать хранилище не удалось — сохранённое не трогаем, иначе его затрёт пустое состояние
+  const readable = useRef(false);
+
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => dispatch({ type: 'hydrate', state: parse(raw) }))
+      .then((raw) => {
+        readable.current = true;
+        dispatch({ type: 'hydrate', state: parseState(raw) });
+      })
       .catch(() => dispatch({ type: 'hydrate', state: {} }));
   }, []);
 
   const { hydrated, ...persisted } = state;
   const serialized = JSON.stringify(persisted);
   useEffect(() => {
-    if (hydrated) AsyncStorage.setItem(STORAGE_KEY, serialized).catch(() => {});
+    if (hydrated && readable.current) AsyncStorage.setItem(STORAGE_KEY, serialized).catch(() => {});
   }, [hydrated, serialized]);
 
   const actions = useMemo(
@@ -161,6 +154,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         return task;
       },
       removeTask: (id: string) => dispatch({ type: 'removeTask', id }),
+      addEvent: (form: EventForm) =>
+        dispatch({ type: 'addEvent', event: { ...form, id: createId(), createdAt: new Date().toISOString() } }),
+      removeEvent: (id: string) => dispatch({ type: 'removeEvent', id }),
     }),
     [],
   );

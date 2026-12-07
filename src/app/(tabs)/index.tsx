@@ -178,7 +178,13 @@ export default function RouteScreen() {
     if (name) return;
     // Точка появляется сразу, адрес подставляем, когда придёт, — если её за это время не заменили
     reverseGeocode(coord)
-      .then((place) => place && setPlace((current) => (current?.id === pin.id ? place : current)))
+      .then((place) => {
+        if (!place) return;
+        const resolve = (current: Place | null) => (current?.id === pin.id ? place : current);
+        // Пока ждали адрес, точки могли поменять местами — ищем метку в обоих полях
+        setFrom(resolve);
+        setTo(resolve);
+      })
       .catch(() => {});
   };
 

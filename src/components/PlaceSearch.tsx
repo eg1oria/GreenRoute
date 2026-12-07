@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -74,12 +74,24 @@ function SearchBody({ title, near, onPick, onClose }: Omit<Props, 'visible'>) {
     };
   }, [trimmed, near]);
 
+  // Пока определяется положение, поиск могли закрыть или выбрать другой адрес — тогда ответ уже не нужен
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
+
   const pickCurrentLocation = async () => {
+    if (locating) return;
     setLocating(true);
     setLocationMessage(null);
     try {
-      onPick(await getCurrentPlace());
+      const place = await getCurrentPlace();
+      if (!closed.current) onPick(place);
     } catch (error) {
+      if (closed.current) return;
       setLocationMessage(
         error instanceof LocationDeniedError
           ? s.search.locationDenied
@@ -90,13 +102,74 @@ function SearchBody({ title, near, onPick, onClose }: Omit<Props, 'visible'>) {
     }
   };
 
-  const row = (icon: IconName, name: string, subtitle: string | undefined, onPress: () => void, busy = false) => (
+  return (
+    <View style={[styles.screen, { backgroundColor: t.background, paddingTop: insets.top + 8 }]}>
+      <View style={styles.header}>
+        <View style={[styles.inputBox, { backgroundColor: t.card, borderColor: t.border }]}>
+          <Ionicons name="search" size={18} color={t.textSecondary} />
+          <TextInput
+            autoFocus
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              // Иначе ошибка геолокации закрывала бы сообщения поиска
+              setLocationMessage(null);
+            }}
+            placeholder={title}
+            placeholderTextColor={t.textSecondary}
+            returnKeyType="search"
+            autoCorrect={false}
+            keyboardAppearance={t.dark ? 'dark' : 'light'}
+            style={[styles.input, { color: t.text }]}
+          />
+          {searching && <ActivityIndicator color={t.link} />}
+        </View>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+          <Text style={[styles.cancel, { color: t.link }]}>{s.common.cancel}</Text>
+        </Pressable>
+      </View>
+
+      <FlatList
+        data={results}
+        keyExtractor={(place) => place.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+        ListHeaderComponent={
+          <>
+            <PlaceRow
+              icon="locate"
+              name={s.common.myLocation}
+              subtitle={s.search.detect}
+              onPress={pickCurrentLocation}
+              busy={locating}
+            />
+            {message && <Text style={[styles.message, { color: t.textSecondary }]}>{message}</Text>}
+          </>
+        }
+        renderItem={({ item }) => (
+          <PlaceRow
+            icon="location-outline"
+            name={placeName(s, item)}
+            subtitle={item.subtitle}
+            onPress={() => onPick(item)}
+          />
+        )}
+      />
+    </View>
+  );
+}
+
+type PlaceRowProps = { icon: IconName; name: string; subtitle?: string; onPress: () => void; busy?: boolean };
+
+function PlaceRow({ icon, name, subtitle, onPress, busy = false }: PlaceRowProps) {
+  const t = useTheme();
+  return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.row, { borderBottomColor: t.border }, pressed && { backgroundColor: t.accentSoft }]}>
       <View style={[styles.rowIcon, { backgroundColor: t.accentSoft }]}>
-        {busy ? <ActivityIndicator color={t.primary} /> : <Ionicons name={icon} size={18} color={t.primary} />}
+        {busy ? <ActivityIndicator color={t.link} /> : <Ionicons name={icon} size={18} color={t.link} />}
       </View>
       <View style={styles.rowText}>
         <Text style={[styles.rowName, { color: t.text }]} numberOfLines={1}>
@@ -109,45 +182,6 @@ function SearchBody({ title, near, onPick, onClose }: Omit<Props, 'visible'>) {
         )}
       </View>
     </Pressable>
-  );
-
-  return (
-    <View style={[styles.screen, { backgroundColor: t.background, paddingTop: insets.top + 8 }]}>
-      <View style={styles.header}>
-        <View style={[styles.inputBox, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Ionicons name="search" size={18} color={t.textSecondary} />
-          <TextInput
-            autoFocus
-            value={query}
-            onChangeText={setQuery}
-            placeholder={title}
-            placeholderTextColor={t.textSecondary}
-            returnKeyType="search"
-            autoCorrect={false}
-            keyboardAppearance={t.dark ? 'dark' : 'light'}
-            style={[styles.input, { color: t.text }]}
-          />
-          {searching && <ActivityIndicator color={t.primary} />}
-        </View>
-        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
-          <Text style={[styles.cancel, { color: t.primary }]}>{s.common.cancel}</Text>
-        </Pressable>
-      </View>
-
-      <FlatList
-        data={results}
-        keyExtractor={(place) => place.id}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
-        ListHeaderComponent={
-          <>
-            {row('locate', s.common.myLocation, s.search.detect, pickCurrentLocation, locating)}
-            {message && <Text style={[styles.message, { color: t.textSecondary }]}>{message}</Text>}
-          </>
-        }
-        renderItem={({ item }) => row('location-outline', placeName(s, item), item.subtitle, () => onPick(item))}
-      />
-    </View>
   );
 }
 

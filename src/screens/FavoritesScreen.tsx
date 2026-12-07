@@ -102,7 +102,7 @@ export default function FavoritesScreen() {
         {/* Открытие новости отмечает её прочитанной; кнопка удаления — отдельно, а не внутри Pressable */}
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/news/[id]', params: { id: String(item.id) } })}
+          onPress={() => router.navigate({ pathname: '/news/[id]', params: { id: String(item.id) } })}
           style={({ pressed }) => [styles.content, pressed && styles.pressed]}>
           <View style={styles.titleRow}>
             <Text style={[styles.heading, { color: t.text }]}>{item.title}</Text>
@@ -113,9 +113,9 @@ export default function FavoritesScreen() {
             <Ionicons
               name={item.isRead ? 'checkmark-circle' : 'ellipse-outline'}
               size={16}
-              color={item.isRead ? t.primary : t.textSecondary}
+              color={item.isRead ? t.link : t.textSecondary}
             />
-            <Text style={[styles.statusText, { color: item.isRead ? t.primary : t.textSecondary }]}>
+            <Text style={[styles.statusText, { color: item.isRead ? t.link : t.textSecondary }]}>
               {item.isRead ? s.favorites.read : s.favorites.unread}
             </Text>
           </View>

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
 import { ProgressBar } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 import { useStrings } from '@/i18n';
 import { daysLeft, leaderboard } from '@/lib/challenges';
 import { formatMetric, METRIC_META } from '@/lib/metrics';
@@ -18,6 +19,7 @@ export default function ChallengesScreen() {
   const router = useRouter();
   const s = useStrings();
   const { trips, memberships } = useAppStore();
+  const now = useNow();
 
   // Отдельный экран стека (открывается с вкладки «Цели»): заголовок — в шапке, сверху отступ не нужен
   return (
@@ -27,15 +29,15 @@ export default function ChallengesScreen() {
       <Text style={[styles.subtitle, { color: t.textSecondary }]}>{s.challenges.subtitle}</Text>
 
       {CHALLENGES.map((challenge) => {
-        const rows = leaderboard(challenge, memberships[challenge.id], trips);
+        const rows = leaderboard(challenge, memberships[challenge.id], trips, now);
         const mine = rows.find((row) => row.isMine);
-        const days = daysLeft(challenge);
+        const days = daysLeft(challenge, now);
 
         return (
           <Pressable
             key={challenge.id}
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/challenge/[id]', params: { id: challenge.id } })}
+            onPress={() => router.navigate({ pathname: '/challenge/[id]', params: { id: challenge.id } })}
             style={({ pressed }) => [
               styles.card,
               { backgroundColor: t.card, borderColor: mine ? t.accent : t.border },

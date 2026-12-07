@@ -125,7 +125,8 @@ export function useReminderNavigation(ready: boolean) {
       if (response?.notification.request.content.data?.open !== 'tasks') return;
       // Ответ обработан: при следующем запуске список задач не откроется ещё раз
       Notifications.clearLastNotificationResponse();
-      router.push('/tasks');
+      // navigate, а не push: если список задач уже открыт, второй такой же экран не нужен
+      router.navigate('/tasks');
     };
     open(Notifications.getLastNotificationResponse());
     const subscription = Notifications.addNotificationResponseReceivedListener(open);

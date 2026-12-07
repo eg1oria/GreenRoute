@@ -87,8 +87,6 @@ export default function SettingsScreen() {
     { value: 'light', label: s.settings.themeLight, icon: 'sunny-outline' },
     { value: 'dark', label: s.settings.themeDark, icon: 'moon-outline' },
   ];
-  // Главный зелёный на тёмной карточке читается плохо
-  const actionColor = t.dark ? t.accent : t.primary;
 
   return (
     <ScrollView
@@ -172,7 +170,7 @@ export default function SettingsScreen() {
         )}
         <Divider />
         <View style={styles.row}>
-          <Action label={s.settings.reset} color={actionColor} disabled={isDefault} onPress={reset} />
+          <Action label={s.settings.reset} color={t.link} disabled={isDefault} onPress={reset} />
         </View>
       </Group>
 

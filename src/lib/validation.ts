@@ -10,15 +10,22 @@ export function isRealDate(value: string): boolean {
 export type DateProblem = 'empty' | 'format' | 'notExist' | 'past';
 
 /** Проверка срока в формате ГГГГ-ММ-ДД: сегодняшняя дата допустима, вчерашняя — нет */
-export function checkFutureDate(value: string): DateProblem | null {
+export function checkFutureDate(value: string, now = new Date()): DateProblem | null {
   if (!value) return 'empty';
   if (!datePattern.test(value)) return 'format';
   if (!isRealDate(value)) return 'notExist';
 
   const selected = new Date(value + 'T00:00:00');
-  const today = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   return selected < today ? 'past' : null;
+}
+
+/** Пример для подсказки в поле даты — через неделю, чтобы он сам проходил проверку */
+export function exampleDate(now = new Date()): string {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /** Сколько символов можно ввести в имя профиля */

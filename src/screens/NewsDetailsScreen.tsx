@@ -90,7 +90,7 @@ export default function NewsDetailsScreen() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: t.background }]}>
-        <ActivityIndicator size="large" color={t.primary} />
+        <ActivityIndicator size="large" color={t.link} />
       </View>
     );
   }
@@ -127,7 +127,7 @@ export default function NewsDetailsScreen() {
       <Text style={[styles.title, { color: t.text }]}>{title}</Text>
       {item.userId > 0 && (
         <View style={[styles.author, { backgroundColor: t.accentSoft }]}>
-          <Ionicons name="person-circle-outline" size={18} color={t.primary} />
+          <Ionicons name="person-circle-outline" size={18} color={t.link} />
           <Text style={[styles.authorText, { color: t.text }]}>{s.news.author(item.userId)}</Text>
         </View>
       )}

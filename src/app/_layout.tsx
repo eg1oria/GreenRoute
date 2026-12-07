@@ -11,6 +11,9 @@ import { AuthProvider } from '@/store/Auth';
 import { SettingsProvider, useSettings } from '@/store/Settings';
 import { useTheme } from '@/theme/useTheme';
 
+/** Экран, открытый по ссылке (greenroute://tasks, перезагрузка страницы), лежит поверх вкладок — с него можно вернуться */
+export const unstable_settings = { anchor: '(tabs)' };
+
 // Сплэш держим, пока не прочитаны сохранённые настройки и данные
 SplashScreen.preventAutoHideAsync().catch(() => {});
 // Напоминания о задачах показываются и при открытом приложении

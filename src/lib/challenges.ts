@@ -6,8 +6,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function challengePeriod(challenge: Challenge, now = new Date()): { start: number; end: number } {
   if (challenge.period === 'week') {
-    const start = startOfWeek(now).getTime();
-    return { start, end: start + 7 * DAY_MS };
+    const start = startOfWeek(now);
+    // По календарю, а не start + 7 * 24 ч: при переводе часов неделя длиннее или короче
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+    return { start: start.getTime(), end: end.getTime() };
   }
   return {
     start: new Date(now.getFullYear(), now.getMonth(), 1).getTime(),
